@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MT5 Sniper Multi-Order Bot (Responsive)</title>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    /* === RESPONSIVE RESET & BASE === */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Khmer OS Siemreap', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #0b0e14;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* === TOP BAR (responsive) === */
+    #top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: #151922;
+      border-bottom: 1px solid #262c3a;
+      padding: 6px 10px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tb-btn {
+      background: #1e2430;
+      color: #cbd5e1;
+      border: 1px solid #2e3646;
+      padding: 6px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11px;
+      transition: 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tb-btn:hover { background: #2a3242; color: #fff; }
+    .tb-btn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .tb-btn.auto-on { background: #059669; color: #fff; border-color: #10b981; box-shadow: 0 0 10px rgba(16,185,129,0.4); }
+    .tb-btn.filter-on { background: #7c3aed; color: #fff; border-color: #8b5cf6; box-shadow: 0 0 8px rgba(139,92,246,0.35); }
+
+    /* Signal banner */
+    #signal-banner {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      text-align: center;
+      flex: 1 1 200px;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sig-wait { background: #1e2430; color: #fbbf24; border: 1px solid #334155; }
+    .sig-buy  { background: #059669; color: #fff; }
+    .sig-sell { background: #dc2626; color: #fff; }
+
+    .sig-time-badge {
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: monospace;
+    }
+
+    #mt5-status {
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      background: #0f131a;
+      border: 1px solid #262c3a;
+      white-space: nowrap;
+    }
+
+    /* === WORKSPACE (responsive) === */
+    #workspace {
+      display: flex;
+      flex: 1 1 auto;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    #market-watch {
+      width: 200px;
+      background: #12161f;
+      border-right: 1px solid #262c3a;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .panel-header {
+      background: #151922;
+      padding: 8px 10px;
+      font-weight: 700;
+      color: #fbbf24;
+      border-bottom: 1px solid #262c3a;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .cat-header {
+      background: #191e29;
+      color: #94a3b8;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    .sym-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1b202c;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 11px;
+      gap: 6px;
+    }
+
+    .sym-item:hover { background: #1c222e; }
+    .sym-item.active { background: #1d4ed833; color: #60a5fa; border-left: 4px solid #3b82f6; }
+
+    #chart-wrapper {
+      flex: 1 1 0;
+      position: relative;
+      background: #0b0e14;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    #chart-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* === FLOATING ONE-CLICK PANEL (responsive) === */
+    #one-click-panel {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 20;
+      background: rgba(21, 25, 34, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid #2e3646;
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      overflow: hidden;
+      width: 220px;
+    }
+
+    .oc-row { display: flex; align-items: stretch; }
+
+    .oc-btn {
+      flex: 1;
+      border: none;
+      padding: 8px 4px;
+      cursor: pointer;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .oc-btn:active { opacity: 0.85; }
+    .oc-sell { background: #dc2626; }
+    .oc-buy { background: #2563eb; }
+    .oc-label { font-size: 9px; font-weight: 700; opacity: 0.9; }
+    .oc-price { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    #lot-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2px 6px;
+      background: #0f131a;
+      border-left: 1px solid #2e3646;
+      border-right: 1px solid #2e3646;
+      min-width: 48px;
+    }
+
+    #lot-input {
+      width: 46px;
+      background: transparent;
+      border: none;
+      color: #fbbf24;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .quick-lots {
+      display: flex;
+      background: #0f131a;
+      border-top: 1px solid #262c3a;
+    }
+
+    .ql-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-right: 1px solid #262c3a;
+      color: #94a3b8;
+      padding: 4px 0;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ql-btn:hover { background: #1e2430; color: #fff; }
+    .ql-btn:last-child { border-right: none; }
+
+    /* === CANDLE ANALYSIS BOX (responsive) === */
+    #candle-analysis-box {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 20;
+      background: rgba(21, 25, 34, 0.90);
+      backdrop-filter: blur(6px);
+      border: 1px solid #2e3646;
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-width: 150px;
+      max-width: 200px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+      pointer-events: none;
+      line-height: 1.4;
+    }
+
+    .ca-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .ca-up { color: #10b981; }
+    .ca-down { color: #f87171; }
+    .ca-pattern {
+      color: #38bdf8;
+      font-size: 10px;
+      margin-top: 3px;
+      border-top: 1px solid #262c3a;
+      padding-top: 3px;
+      font-weight: 700;
+    }
+
+    /* === TOOLBOX (responsive) === */
+    #toolbox {
+      height: 210px;
+      background: #12161f;
+      border-top: 1px solid #262c3a;
+      display: flex;
+      flex-direction: column;
+      transition: height 0.2s;
+      flex-shrink: 0;
+    }
+
+    #toolbox.collapsed { height: 44px; }
+
+    #account-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #151922;
+      border-bottom: 1px solid #262c3a;
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .acc-metrics {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 11px;
+      flex-wrap: wrap;
+    }
+
+    .acc-metrics strong { font-size: 12px; }
+
+    .cut-controls {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* === SETTINGS BAR (responsive) === */
+    #settings-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      background: #0f131a;
+      border-bottom: 1px solid #262c3a;
+      font-size: 10px;
+    }
+
+    #settings-bar.hidden { display: none; }
+
+    .setting-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #cbd5e1;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .range-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #151922;
+      border: 1px solid #2e3646;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-wrap: wrap;
+    }
+
+    .range-box.disabled-range { opacity: 0.45; }
+
+    #cut-profit-btn {
+      background: #059669;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    #close-all-btn {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    #reset-session-btn {
+      background: #1e2430;
+      color: #fbbf24;
+      border: 1px solid #334155;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .num-input {
+      width: 50px;
+      background: #0b0e14;
+      border: 1px solid #10b981;
+      color: #34d399;
+      padding: 3px;
+      border-radius: 4px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .num-input.loss-box { border-color: #ef4444; color: #f87171; }
+    .num-input.burst-box { border-color: #fbbf24; color: #fbbf24; width: 42px; }
+
+    #positions-scroll {
+      flex: 1 1 auto;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      min-height: 0;
+    }
+
+    table.pos-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 480px;
+    }
+
+    table.pos-table th {
+      background: #151922;
+      color: #94a3b8;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    table.pos-table th, table.pos-table td {
+      padding: 6px 8px;
+      text-align: right;
+      border-bottom: 1px solid #1e2430;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+    }
+
+    table.pos-table th:nth-child(1), table.pos-table td:nth-child(1),
+    table.pos-table th:nth-child(2), table.pos-table td:nth-child(2) {
+      text-align: left;
+    }
+
+    .close-btn {
+      background: #2e3646;
+      color: #fff;
+      border: none;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    .close-btn:hover { background: #dc2626; }
+    .profit-pos { color: #10b981; font-weight: 800; }
+    .profit-neg { color: #f87171; font-weight: 800; }
+
+    /* === MOBILE OPTIMIZATIONS === */
+    @media (max-width: 900px) {
+      #market-watch { width: 160px; }
+      #one-click-panel { width: 190px; }
+      .oc-price { font-size: 11px; }
+      #candle-analysis-box { min-width: 120px; max-width: 160px; }
+    }
+
+    @media (max-width: 768px) {
+      #workspace { flex-direction: column; }
+      #market-watch {
+        width: 100%;
+        height: auto;
+        max-height: 40px;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border-right: none;
+        border-bottom: 1px solid #262c3a;
+        align-items: center;
+        -webkit-overflow-scrolling: touch;
+        flex-shrink: 0;
+      }
+      .panel-header, .cat-header { display: none; }
+      #mw-list { display: flex; flex-direction: row; }
+      .sym-item {
+        padding: 8px 12px;
+        border-bottom: none;
+        border-right: 1px solid #262c3a;
+        gap: 5px;
+        font-size: 11px;
+        flex-shrink: 0;
+      }
+      .sym-item.active { border-left: none; border-bottom: 3px solid #3b82f6; }
+
+      #one-click-panel {
+        width: 180px;
+        top: 6px;
+        left: 6px;
+      }
+      .oc-price { font-size: 11px; }
+      .oc-btn { padding: 6px 2px; }
+      .oc-label { font-size: 8px; }
+
+      #candle-analysis-box {
+        top: auto;
+        bottom: 6px;
+        left: 6px;
+        right: 6px;
+        width: auto;
+        max-width: none;
+        padding: 5px 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+      }
+      .ca-row { flex: 1 1 auto; gap: 4px; }
+      .ca-pattern { width: 100%; margin-top: 0; border-top: none; padding-top: 0; }
+
+      #toolbox { height: 190px; }
+      #account-summary { padding: 5px 8px; }
+      .acc-metrics { gap: 6px; font-size: 10px; }
+      .acc-metrics strong { font-size: 11px; }
+
+      #top-bar {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .tb-btn { padding: 5px 7px; font-size: 10px; }
+      #signal-banner { padding: 4px 8px; font-size: 10px; min-width: 120px; }
+      #mt5-status { padding: 4px 6px; font-size: 10px; }
+
+      #settings-bar { padding: 4px 8px; gap: 4px; font-size: 9px; }
+      .num-input { width: 42px; font-size: 10px; padding: 2px; }
+      .num-input.burst-box { width: 36px; }
+
+      table.pos-table { min-width: 420px; }
+      table.pos-table th, table.pos-table td { padding: 5px 6px; font-size: 10px; }
+    }
+
+    @media (max-width: 480px) {
+      #one-click-panel { width: 160px; }
+      .oc-price { font-size: 10px; }
+      .ql-btn { font-size: 9px; padding: 3px 0; }
+
+      #candle-analysis-box { padding: 4px 6px; }
+      .ca-row { font-size: 10px; }
+      .ca-pattern { font-size: 9px; }
+
+      #toolbox { height: 170px; }
+      .acc-metrics { gap: 4px; font-size: 9px; }
+      .acc-metrics strong { font-size: 10px; }
+
+      #cut-profit-btn, #close-all-btn { padding: 4px 6px; font-size: 10px; }
+      #reset-session-btn { padding: 3px 5px; font-size: 9px; }
+
+      .tb-btn { padding: 4px 6px; font-size: 9px; }
+      #signal-banner { font-size: 9px; padding: 3px 6px; }
+      #mt5-status { font-size: 9px; }
+
+      table.pos-table { min-width: 360px; }
+      table.pos-table th, table.pos-table td { padding: 4px 5px; font-size: 9px; }
+      .close-btn { padding: 2px 6px; font-size: 9px; }
+    }
+
+    /* Landscape phones */
+    @media (max-height: 500px) and (orientation: landscape) {
+      #toolbox { height: 140px; }
+      #one-click-panel { top: 4px; left: 4px; width: 170px; }
+      #candle-analysis-box { top: 4px; right: 4px; bottom: auto; left: auto; width: 140px; }
+      #top-bar { padding: 2px 6px; }
+      .tb-btn { padding: 3px 5px; font-size: 9px; }
+      #signal-banner { padding: 2px 6px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="top-bar">
+    <div class="toolbar-group">
+      <button class="tb-btn" data-tf="1m">M1</button>
+      <button class="tb-btn active" data-tf="5m">M5</button>
+      <button class="tb-btn" data-tf="15m">M15</button>
+      <button class="tb-btn" data-tf="1h">H1</button>
+      <button class="tb-btn" id="btn-zoom-in" title="ពង្រីកទៀន">➕</button>
+      <button class="tb-btn" id="btn-zoom-out" title="បង្រួមទៀន">➖</button>
+      <button class="tb-btn active" id="btn-sound" title="សំឡេង">🔊</button>
+      <button class="tb-btn" id="btn-autotrade" title="ចុចដើម្បីបើក/បិទ Auto-Loop">♾️ Auto-Loop: OFF</button>
+      <button class="tb-btn filter-on" id="btn-filter-cross" onclick="toggleFilterCrossover()" title="ការពារកុំឱ្យខាត: ចូលតែពេលមាន EMA Crossover / Pullback តាម Trend">🛡️ Filter / Crossover: ON</button>
+    </div>
+
+    <div id="signal-banner" class="sig-wait">
+      <span id="sig-text">⏸️ READY — កំណត់ Options រួចចុច Auto-Loop: ON</span>
+      <span id="sig-time" class="sig-time-badge">--:--:--</span>
+    </div>
+
+    <div id="mt5-status">🔌 ភ្ជាប់...</div>
+  </div>
+
+  <div id="workspace">
+    <div id="market-watch">
+      <div class="panel-header">
+        <span>📊 ទីផ្សារ (Markets)</span>
+        <span id="clock-now" style="color:#94a3b8; font-family:monospace;">00:00:00</span>
+      </div>
+      <div id="mw-list"></div>
+    </div>
+
+    <div id="chart-wrapper">
+      <div id="one-click-panel">
+        <div class="oc-row">
+          <button class="oc-btn oc-sell" onclick="sendMT5Order('SELL')">
+            <span class="oc-label">SELL</span>
+            <span class="oc-price" id="oc-sell-price">--</span>
+          </button>
+          <div id="lot-box">
+            <span style="font-size:8px;color:#94a3b8;">LOT</span>
+            <input id="lot-input" type="number" step="0.01" min="0.01" value="0.01" />
+            <span style="font-size:8px;color:#64748b;" id="oc-spread">Sp: --</span>
+          </div>
+          <button class="oc-btn oc-buy" onclick="sendMT5Order('BUY')">
+            <span class="oc-label">BUY</span>
+            <span class="oc-price" id="oc-buy-price">--</span>
+          </button>
+        </div>
+        <div class="quick-lots">
+          <button class="ql-btn" onclick="setLot(0.01)">0.01</button>
+          <button class="ql-btn" onclick="setLot(0.05)">0.05</button>
+          <button class="ql-btn" onclick="setLot(0.10)">0.10</button>
+          <button class="ql-btn" onclick="setLot(0.50)">0.50</button>
+        </div>
+      </div>
+
+      <div id="candle-analysis-box">
+        <div class="ca-row">
+          <span id="ca-dir">--</span>
+          <span id="ca-target-val" class="ca-up">--</span>
+        </div>
+        <div id="ca-pattern" class="ca-pattern">កំពុងវិភាគទៀន...</div>
+      </div>
+
+      <div id="chart-container"></div>
+    </div>
+  </div>
+
+  <div id="toolbox">
+    <div id="account-summary">
+      <div class="acc-metrics">
+        <span>លុយដើម: <strong id="bal-val">$0.00</strong></span>
+        <span>សមតុល្យ: <strong id="eq-val">$0.00</strong></span>
+        <span>កំពុងរត់: <strong id="pnl-val">$0.00</strong></span>
+        <span>ថ្ងៃនេះ: <strong id="session-pnl" class="profit-pos">$0.00</strong></span>
+      </div>
+      <div class="cut-controls">
+        <button id="cut-profit-btn" onclick="cutAllProfit()">✂️ យកចំណេញ (+$0.00)</button>
+        <button id="close-all-btn" onclick="closeAllOrders()">✖ បិទទាំងអស់</button>
+        <button class="tb-btn active" onclick="toggleSettings()">⚙️ Options</button>
+        <button class="tb-btn" onclick="toggleToolbox()">▼</button>
+      </div>
+    </div>
+
+    <!-- Options Bar -->
+    <div id="settings-bar">
+      <div class="setting-group">
+        <button class="tb-btn active" id="btn-autocut-toggle" onclick="toggleAutoCut()">⚡ Auto-Cut: ON</button>
+        <button class="tb-btn" id="btn-any-profit" onclick="toggleAnyProfitMode()" title="បើ ON: កាត់រាល់ចំណេញទាំងអស់ | បើ OFF: កាត់តាមចន្លោះ Min - Max">🔥 យកគ្រប់ចំណេញ: OFF</button>
+      </div>
+
+      <!-- កំណត់ចំនួន Orders ពេលមានទម្រង់ទៀនល្អ -->
+      <div class="setting-group" title="ពេលមានទម្រង់ទៀនល្អខ្លាំង (Hammer, Engulfing, Strong Candle) នឹងចូលម្តង 2-3 Orders ព្រមគ្នា">
+        <span style="color:#fbbf24;">🕯️ ទៀនល្អចូលម្តង:</span>
+        <input id="burst-orders-input" class="num-input burst-box" type="number" step="1" min="1" max="5" value="3" />
+        <span style="color:#94a3b8;">Orders</span>
+      </div>
+
+      <div class="range-box" id="range-box-wrap">
+        <span style="color:#10b981;font-weight:700;">✅ កាត់ចន្លោះពី ($):</span>
+        <input id="tp-min-input" class="num-input" type="number" step="0.05" min="0.05" value="0.25" title="ចាប់ផ្តើមចាក់សោចំណេញពីតម្លៃនេះ" />
+        <span style="color:#94a3b8;font-weight:700;">ដល់ ($):</span>
+        <input id="tp-max-input" class="num-input" type="number" step="0.05" min="0.10" value="0.60" title="កាត់យកលុយភ្លាមពេលដល់តម្លៃនេះ" />
+      </div>
+
+      <div class="setting-group">
+        <span style="color:#f87171;">🛑 កាត់ខាត (-$):</span>
+        <input id="sl-dollar-input" class="num-input loss-box" type="number" step="0.05" min="0.20" value="0.65" title="កាត់ខាត Auto ពេលធ្លាក់ដល់ចំនួននេះ" />
+      </div>
+      <div class="setting-group">
+        <span>គោលដៅថ្ងៃ ($):</span>
+        <input id="daily-goal-input" class="num-input" type="number" step="1" min="0" value="20" />
+      </div>
+      <button id="reset-session-btn" onclick="resetDailySession()">↻ រាប់សាថ្មី</button>
+    </div>
+
+    <div id="positions-scroll">
+      <table class="pos-table">
+        <thead>
+          <tr>
+            <th>លេខកូដ</th><th>គូប្រាក់</th><th>ប្រភេទ</th><th>Lot</th>
+            <th>តម្លៃចូល</th><th>តម្លៃបច្ចុប្បន្ន</th><th>ចំណេញ/ខាត</th><th>បិទ</th>
+          </tr>
+        </thead>
+        <tbody id="positions-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_HOST = window.location.hostname || "127.0.0.1";
+    const API_BASE = `http://${API_HOST}:5000/api`;
+
+    const MT5_MARKETS = {
+      "🏅 មាស & ប្រាក់": [
+        { label: "មាស (Gold)", sym: "XAUUSD" },
+        { label: "ប្រាក់ (Silver)", sym: "XAGUSD" }
+      ],
+      "💱 រូបិយប័ណ្ណ (Forex)": [
+        { label: "EUR/USD", sym: "EURUSD" },
+        { label: "GBP/USD", sym: "GBPUSD" },
+        { label: "USD/JPY", sym: "USDJPY" }
+      ],
+      "🪙 គ្រីបតូ (Crypto)": [
+        { label: "Bitcoin", sym: "BTCUSD" },
+        { label: "Ethereum", sym: "ETHUSD" }
+      ],
+      "🇺🇸 ភាគហ៊ុន US": [
+        { label: "Apple", sym: "AAPL" },
+        { label: "Tesla", sym: "TSLA" },
+        { label: "NVIDIA", sym: "NVDA" }
+      ]
+    };
+
+    let currentSym = "XAUUSD";
+    let currentTf = "5m";
+    let decimals = 2;
+    let currentBid = 0;
+    let currentAsk = 0;
+    let barSpacing = 11;
+    let activePriceLines = [];
+    let singleTargetLine = null;
+    let lastSignalLine = null;
+
+    let soundEnabled = true;
+    let autoTradeEnabled = false;
+    let filterCrossoverEnabled = true;
+    let autoCutEnabled = true;
+    let cutAnyProfitMode = false;
+    let isCutting = false;
+    let isOrdering = false;
+    let closingTickets = new Set();
+    let reachedMinTickets = new Set();
+    let lastOrderTimeMs = 0;
+    let lastEnteredCandleTime = 0;
+    let blockedLossDirection = "";
+    let currentOpenPositions = [];
+    let startingBalance = null;
+    let latestEquity = 0;
+
+    let strongCandlePatternDir = null;
+    let strongCandlePatternName = "";
+
+    function toggleFilterCrossover() {
+      filterCrossoverEnabled = !filterCrossoverEnabled;
+      const btn = document.getElementById('btn-filter-cross');
+      btn.classList.toggle('filter-on', filterCrossoverEnabled);
+      btn.textContent = filterCrossoverEnabled ? '🛡️ Filter / Crossover: ON' : '🛡️ Filter / Crossover: OFF';
+      localStorage.setItem('mt5_filter_crossover', filterCrossoverEnabled ? '1' : '0');
+      syncFromMT5();
+    }
+
+    function updateAnyProfitUI() {
+      const btn = document.getElementById('btn-any-profit');
+      const rangeBox = document.getElementById('range-box-wrap');
+      btn.classList.toggle('auto-on', cutAnyProfitMode);
+      btn.textContent = cutAnyProfitMode ? '🔥 យកគ្រប់ចំណេញ: ON' : '🔥 យកគ្រប់ចំណេញ: OFF';
+      rangeBox.classList.toggle('disabled-range', cutAnyProfitMode);
+    }
+
+    function toggleAnyProfitMode() {
+      cutAnyProfitMode = !cutAnyProfitMode;
+      localStorage.setItem('mt5_cut_any_profit', cutAnyProfitMode ? '1' : '0');
+      updateAnyProfitUI();
+    }
+
+    const savedFilter = localStorage.getItem('mt5_filter_crossover');
+    const savedAnyMode = localStorage.getItem('mt5_cut_any_profit');
+    const savedBurstCount = localStorage.getItem('mt5_burst_orders');
+    const savedMinTP = localStorage.getItem('mt5_tp_min');
+    const savedMaxTP = localStorage.getItem('mt5_tp_max');
+    const savedSL = localStorage.getItem('mt5_sl_dollar');
+    const savedGoal = localStorage.getItem('mt5_daily_goal');
+    const savedLot = localStorage.getItem('mt5_lot_size');
+
+    if (savedFilter !== null) {
+      filterCrossoverEnabled = savedFilter === '1';
+      const btn = document.getElementById('btn-filter-cross');
+      btn.classList.toggle('filter-on', filterCrossoverEnabled);
+      btn.textContent = filterCrossoverEnabled ? '🛡️ Filter / Crossover: ON' : '🛡️ Filter / Crossover: OFF';
+    }
+    if (savedAnyMode !== null) cutAnyProfitMode = savedAnyMode === '1';
+    updateAnyProfitUI();
+
+    if (savedBurstCount !== null && savedBurstCount !== "") document.getElementById('burst-orders-input').value = savedBurstCount;
+    if (savedMinTP !== null && savedMinTP !== "") document.getElementById('tp-min-input').value = savedMinTP;
+    if (savedMaxTP !== null && savedMaxTP !== "") document.getElementById('tp-max-input').value = savedMaxTP;
+    if (savedSL !== null && savedSL !== "") document.getElementById('sl-dollar-input').value = savedSL;
+    if (savedGoal !== null && savedGoal !== "") document.getElementById('daily-goal-input').value = savedGoal;
+    if (savedLot !== null && savedLot !== "") document.getElementById('lot-input').value = savedLot;
+
+    document.getElementById('burst-orders-input').addEventListener('input', (e) => localStorage.setItem('mt5_burst_orders', e.target.value));
+    document.getElementById('tp-min-input').addEventListener('input', (e) => localStorage.setItem('mt5_tp_min', e.target.value));
+    document.getElementById('tp-max-input').addEventListener('input', (e) => localStorage.setItem('mt5_tp_max', e.target.value));
+    document.getElementById('sl-dollar-input').addEventListener('input', (e) => localStorage.setItem('mt5_sl_dollar', e.target.value));
+    document.getElementById('daily-goal-input').addEventListener('input', (e) => localStorage.setItem('mt5_daily_goal', e.target.value));
+    document.getElementById('lot-input').addEventListener('input', (e) => localStorage.setItem('mt5_lot_size', e.target.value));
+
+    const container = document.getElementById('chart-container');
+    const chart = LightweightCharts.createChart(container, {
+      layout: { background: { color: '#0b0e14' }, textColor: '#cbd5e1', fontSize: 11 },
+      grid: { vertLines: { color: '#161b26' }, horzLines: { color: '#161b26' } },
+      crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      rightPriceScale: { borderColor: '#262c3a', autoScale: true },
+      timeScale: { borderColor: '#262c3a', timeVisible: true, secondsVisible: true, rightOffset: 6, barSpacing }
+    });
+
+    const candleSeries = chart.addCandlestickSeries({
+      upColor: '#00c805', downColor: '#ff3b30', borderVisible: false,
+      wickUpColor: '#00c805', wickDownColor: '#ff3b30'
+    });
+    const ema9Series = chart.addLineSeries({ color: '#38bdf8', lineWidth: 2, title: 'EMA 9' });
+    const ema21Series = chart.addLineSeries({ color: '#f59e0b', lineWidth: 2, title: 'EMA 21' });
+    const ema50Series = chart.addLineSeries({ color: '#c084fc', lineWidth: 2, title: 'EMA 50' });
+
+    function formatUnixTime(unixSec) {
+      return new Date(unixSec * 1000).toLocaleTimeString('en-GB', { hour12: false });
+    }
+
+    function playSignalBeep(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(type === 'BUY' ? 920 : 520, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (e) {}
+    }
+
+    function setLot(val) {
+      const formatted = val.toFixed(2);
+      document.getElementById('lot-input').value = formatted;
+      localStorage.setItem('mt5_lot_size', formatted);
+    }
+
+    function toggleAutoCut() {
+      autoCutEnabled = !autoCutEnabled;
+      const btn = document.getElementById('btn-autocut-toggle');
+      btn.classList.toggle('active', autoCutEnabled);
+      btn.textContent = autoCutEnabled ? '⚡ Auto-Cut: ON' : '⚡ Auto-Cut: OFF';
+    }
+
+    function toggleSettings() {
+      document.getElementById('settings-bar').classList.toggle('hidden');
+      setTimeout(() => chart.resize(container.clientWidth, container.clientHeight), 100);
+    }
+
+    function setAutoBotState(state, reasonText = "") {
+      autoTradeEnabled = state;
+      const btn = document.getElementById('btn-autotrade');
+      btn.classList.toggle('auto-on', autoTradeEnabled);
+      btn.textContent = autoTradeEnabled ? '♾️ Auto-Loop: ON' : '♾️ Auto-Loop: OFF';
+      if (reasonText) {
+        const statusEl = document.getElementById('mt5-status');
+        statusEl.textContent = reasonText;
+        statusEl.style.color = '#fbbf24';
+      }
+    }
+
+    function resetDailySession() {
+      if (latestEquity > 0) {
+        startingBalance = latestEquity;
+        lastEnteredCandleTime = 0;
+        blockedLossDirection = "";
+        const statusEl = document.getElementById('mt5-status');
+        statusEl.textContent = `🟢 រាប់សាថ្មី ($${startingBalance.toFixed(2)})`;
+        statusEl.style.color = '#10b981';
+      }
+    }
+
+    function toggleToolbox() {
+      const tb = document.getElementById('toolbox');
+      tb.classList.toggle('collapsed');
+      setTimeout(() => chart.resize(container.clientWidth, container.clientHeight), 220);
+    }
+
+    function buildMarketList() {
+      const box = document.getElementById('mw-list');
+      box.innerHTML = '';
+      for (const [cat, list] of Object.entries(MT5_MARKETS)) {
+        const h = document.createElement('div');
+        h.className = 'cat-header';
+        h.textContent = cat;
+        box.appendChild(h);
+
+        list.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'sym-item' + (item.sym === currentSym ? ' active' : '');
+          div.innerHTML = `<span>${item.label}</span><span style="color:#64748b;">${item.sym}</span>`;
+          div.onclick = () => {
+            document.querySelectorAll('.sym-item').forEach(el => el.classList.remove('active'));
+            div.classList.add('active');
+            currentSym = item.sym;
+            lastEnteredCandleTime = 0;
+            blockedLossDirection = "";
+            syncFromMT5();
+          };
+          box.appendChild(div);
+        });
+      }
+    }
+
+    function calcEMA(data, period) {
+      const k = 2 / (period + 1);
+      let out = [];
+      let ema = data[0].close;
+      for (let i = 0; i < data.length; i++) {
+        ema = data[i].close * k + ema * (1 - k);
+        out.push({ time: data[i].time, value: Number(ema.toFixed(decimals)) });
+      }
+      return out;
+    }
+
+    function analyzeCandlesticks(candles, e9, e21, e50) {
+      if (candles.length < 52) return;
+
+      const recent = candles.slice(-30);
+      const curr = candles[candles.length - 1];
+      const prev = candles[candles.length - 2];
+
+      let atrSum = 0;
+      for (let i = candles.length - 14; i < candles.length; i++) {
+        const tr = Math.max(
+          candles[i].high - candles[i].low,
+          Math.abs(candles[i].high - candles[i - 1].close),
+          Math.abs(candles[i].low - candles[i - 1].close)
+        );
+        atrSum += tr;
+      }
+      const atr = atrSum / 14;
+
+      const swingHigh = Math.max(...recent.map(c => c.high));
+      const swingLow = Math.min(...recent.map(c => c.low));
+
+      const upTarget = swingHigh > curr.close + atr * 0.4 ? swingHigh : curr.close + atr * 1.5;
+      const downTarget = swingLow < curr.close - atr * 0.4 ? swingLow : curr.close - atr * 1.5;
+
+      const isUpTrend = curr.close >= e50[e50.length - 1].value;
+
+      const body = Math.abs(curr.close - curr.open);
+      const fullRange = Math.max(curr.high - curr.low, 0.00001);
+      const upperWick = curr.high - Math.max(curr.open, curr.close);
+      const lowerWick = Math.min(curr.open, curr.close) - curr.low;
+      const isGreen = curr.close >= curr.open;
+
+      const prevBody = Math.abs(prev.close - prev.open);
+      const prevRange = Math.max(prev.high - prev.low, 0.00001);
+      const prevUpperWick = prev.high - Math.max(prev.open, prev.close);
+      const prevLowerWick = Math.min(prev.open, prev.close) - prev.low;
+      const prevIsGreen = prev.close >= prev.open;
+
+      strongCandlePatternDir = null;
+      strongCandlePatternName = "";
+
+      let patternText = "";
+
+      if ((prevLowerWick > prevBody * 2 && prevLowerWick > prevUpperWick * 2 && curr.close > prev.high) ||
+          (lowerWick > body * 2 && lowerWick > upperWick * 2 && isGreen)) {
+        patternText = "🔥 Hammer / Pin Bar (ទៀនល្អចូល BUY 2-3x)";
+        strongCandlePatternDir = "BUY";
+        strongCandlePatternName = "Hammer BUY";
+      }
+      else if ((prevUpperWick > prevBody * 2 && prevUpperWick > prevLowerWick * 2 && curr.close < prev.low) ||
+               (upperWick > body * 2 && upperWick > lowerWick * 2 && !isGreen)) {
+        patternText = "🔥 Shooting Star (ទៀនល្អចូល SELL 2-3x)";
+        strongCandlePatternDir = "SELL";
+        strongCandlePatternName = "Shooting Star SELL";
+      }
+      else if (isGreen && !prevIsGreen && curr.close > prev.open && curr.open <= prev.close && body > prevBody * 1.1) {
+        patternText = "🔥 Bullish Engulfing (ទៀនល្អចូល BUY 2-3x)";
+        strongCandlePatternDir = "BUY";
+        strongCandlePatternName = "Bullish Engulfing";
+      }
+      else if (!isGreen && prevIsGreen && curr.close < prev.open && curr.open >= prev.close && body > prevBody * 1.1) {
+        patternText = "🔥 Bearish Engulfing (ទៀនល្អចូល SELL 2-3x)";
+        strongCandlePatternDir = "SELL";
+        strongCandlePatternName = "Bearish Engulfing";
+      }
+      else if (body / fullRange > 0.70 && fullRange >= atr * 0.85) {
+        if (isGreen) {
+          patternText = "🔥 Strong Bullish Candle (សន្ទុះ BUY 2-3x)";
+          strongCandlePatternDir = "BUY";
+          strongCandlePatternName = "Strong Green Candle";
+        } else {
+          patternText = "🔥 Strong Bearish Candle (សន្ទុះ SELL 2-3x)";
+          strongCandlePatternDir = "SELL";
+          strongCandlePatternName = "Strong Red Candle";
+        }
+      } else {
+        patternText = isUpTrend ? "📈 តម្លៃនៅលើ EMA 50 (ធម្មតា)" : "📉 តម្លៃនៅក្រោម EMA 50 (ធម្មតា)";
+      }
+
+      if (singleTargetLine) {
+        candleSeries.removePriceLine(singleTargetLine);
+        singleTargetLine = null;
+      }
+
+      const dirEl = document.getElementById('ca-dir');
+      const valEl = document.getElementById('ca-target-val');
+
+      if (!isUpTrend) {
+        dirEl.textContent = "📉 ចុះដល់:";
+        dirEl.className = "ca-down";
+        valEl.textContent = downTarget.toFixed(decimals);
+        valEl.className = "ca-down";
+
+        singleTargetLine = candleSeries.createPriceLine({
+          price: Number(downTarget.toFixed(decimals)),
+          color: '#f87171',
+          lineWidth: 2,
+          lineStyle: 2,
+          title: `ចុះដល់ ${downTarget.toFixed(decimals)}`
+        });
+      } else {
+        dirEl.textContent = "📈 ឡើងដល់:";
+        dirEl.className = "ca-up";
+        valEl.textContent = upTarget.toFixed(decimals);
+        valEl.className = "ca-up";
+
+        singleTargetLine = candleSeries.createPriceLine({
+          price: Number(upTarget.toFixed(decimals)),
+          color: '#10b981',
+          lineWidth: 2,
+          lineStyle: 2,
+          title: `ឡើងដល់ ${upTarget.toFixed(decimals)}`
+        });
+      }
+
+      document.getElementById('ca-pattern').textContent = patternText;
+    }
+
+    async function updateSignals(candles, resolvedSym, spreadPts) {
+      if (candles.length < 52) return;
+      const e9 = calcEMA(candles, 9);
+      const e21 = calcEMA(candles, 21);
+      const e50 = calcEMA(candles, 50);
+
+      ema9Series.setData(e9);
+      ema21Series.setData(e21);
+      ema50Series.setData(e50);
+
+      analyzeCandlesticks(candles, e9, e21, e50);
+
+      let markers = [];
+      for (let i = 1; i < candles.length; i++) {
+        const prevDiff = e9[i - 1].value - e21[i - 1].value;
+        const currDiff = e9[i].value - e21[i].value;
+        const timeStr = formatUnixTime(candles[i].time);
+
+        const passBuy = !filterCrossoverEnabled || candles[i].close > e50[i].value;
+        const passSell = !filterCrossoverEnabled || candles[i].close < e50[i].value;
+
+        if (prevDiff <= 0 && currDiff > 0 && passBuy) {
+          markers.push({
+            time: candles[i].time, position: 'belowBar', color: '#00ff00', shape: 'arrowUp', size: 2.5,
+            signalType: 'BUY', price: candles[i].close, timeStr,
+            text: `BUY @ ${candles[i].close.toFixed(decimals)} [${timeStr}]`
+          });
+        } else if (prevDiff >= 0 && currDiff < 0 && passSell) {
+          markers.push({
+            time: candles[i].time, position: 'aboveBar', color: '#ff3b30', shape: 'arrowDown', size: 2.5,
+            signalType: 'SELL', price: candles[i].close, timeStr,
+            text: `SELL @ ${candles[i].close.toFixed(decimals)} [${timeStr}]`
+          });
+        }
+      }
+      candleSeries.setMarkers(markers);
+
+      if (lastSignalLine) {
+        candleSeries.removePriceLine(lastSignalLine);
+        lastSignalLine = null;
+      }
+      if (markers.length > 0) {
+        const lastSig = markers[markers.length - 1];
+        lastSignalLine = candleSeries.createPriceLine({
+          price: Number(lastSig.price.toFixed(decimals)),
+          color: lastSig.signalType === 'BUY' ? '#00ff00' : '#ff3b30',
+          lineWidth: 2,
+          lineStyle: 1,
+          title: `${lastSig.signalType} SIGNAL @ ${lastSig.price.toFixed(decimals)} (${lastSig.timeStr})`
+        });
+      }
+
+      const banner = document.getElementById('signal-banner');
+      const sigText = document.getElementById('sig-text');
+      const sigTime = document.getElementById('sig-time');
+
+      const lastIdx = candles.length - 1;
+      const curr = candles[lastIdx];
+      const prev = candles[lastIdx - 1];
+      const cE9 = e9[lastIdx].value;
+      const cE21 = e21[lastIdx].value;
+      const cE50 = e50[lastIdx].value;
+      const pE9 = e9[lastIdx - 1].value;
+      const pE21 = e21[lastIdx - 1].value;
+
+      let atrSum = 0;
+      for (let i = candles.length - 14; i < candles.length; i++) {
+        atrSum += (candles[i].high - candles[i].low);
+      }
+      const atr = atrSum / 14;
+      const distFromE9 = Math.abs(curr.close - cE9);
+      const trendGap = Math.abs(cE21 - cE50);
+      const minGap = curr.close * 0.0002;
+
+      const burstCount = Math.min(5, Math.max(1, parseInt(document.getElementById('burst-orders-input').value) || 3));
+
+      let entrySignal = null;
+      let orderCountToOpen = 1;
+      let waitReason = "";
+
+      if (filterCrossoverEnabled) {
+        const freshCrossBuy = (pE9 - pE21) <= 0 && (cE9 - cE21) > 0 && curr.close > cE50;
+        const freshCrossSell = (pE9 - pE21) >= 0 && (cE9 - cE21) < 0 && curr.close < cE50;
+
+        const pullbackBuy = cE9 > cE21 && cE21 > cE50 && trendGap >= minGap &&
+                            curr.close > curr.open && curr.close > prev.high &&
+                            curr.low <= cE9 + atr * 0.4 && distFromE9 <= atr * 0.75;
+
+        const pullbackSell = cE9 < cE21 && cE21 < cE50 && trendGap >= minGap &&
+                             curr.close < curr.open && curr.close < prev.low &&
+                             curr.high >= cE9 - atr * 0.4 && distFromE9 <= atr * 0.75;
+
+        const goodCandleBuy = strongCandlePatternDir === 'BUY' && curr.close > cE21 && curr.close > cE50;
+        const goodCandleSell = strongCandlePatternDir === 'SELL' && curr.close < cE21 && curr.close < cE50;
+
+        if ((goodCandleBuy || freshCrossBuy || pullbackBuy) && blockedLossDirection !== 'BUY') {
+          entrySignal = 'BUY';
+          orderCountToOpen = goodCandleBuy ? burstCount : 1;
+          blockedLossDirection = "";
+        } else if ((goodCandleSell || freshCrossSell || pullbackSell) && blockedLossDirection !== 'SELL') {
+          entrySignal = 'SELL';
+          orderCountToOpen = goodCandleSell ? burstCount : 1;
+          blockedLossDirection = "";
+        } else {
+          if (trendGap < minGap) waitReason = "⏸️ SIDEWAYS (Filter ផ្អាកចូលការពារខាត)";
+          else if (blockedLossDirection) waitReason = `🛡️ ផ្អាក ${blockedLossDirection} (រង់ចាំប្តូរទិស/ទៀនល្អថ្មី)`;
+          else waitReason = "⏳ រង់ចាំទៀនល្អ (Hammer/Engulfing) ឬ Crossover";
+        }
+      } else {
+        if (strongCandlePatternDir) {
+          entrySignal = strongCandlePatternDir;
+          orderCountToOpen = burstCount;
+        } else {
+          entrySignal = (curr.close >= cE21) ? 'BUY' : 'SELL';
+          orderCountToOpen = 1;
+        }
+      }
+
+      const nowStr = formatUnixTime(curr.time);
+      const openCountOnThisSym = currentOpenPositions.filter(p => p.symbol === resolvedSym).length;
+      const hasOpenOnThisSym = openCountOnThisSym > 0;
+      const isNewCandle = filterCrossoverEnabled ? (curr.time !== lastEnteredCandleTime) : ((Date.now() - lastOrderTimeMs) > 2500);
+      const spreadOk = !filterCrossoverEnabled || spreadPts <= 35;
+
+      if (!autoTradeEnabled) {
+        banner.className = 'sig-wait';
+        const burstTag = orderCountToOpen > 1 ? ` [${orderCountToOpen}x ${strongCandlePatternName}]` : '';
+        sigText.textContent = `⏸️ Auto-Loop: OFF | សញ្ញា: ${entrySignal ? entrySignal + burstTag : waitReason}`;
+      } else if (entrySignal === 'BUY') {
+        banner.className = 'sig-buy';
+        const burstTag = orderCountToOpen > 1 ? ` (${orderCountToOpen} ORDERS — ${strongCandlePatternName})` : '';
+        sigText.textContent = `🟢 BUY ${currentSym}${burstTag} @ ${currentAsk.toFixed(decimals)}`;
+      } else if (entrySignal === 'SELL') {
+        banner.className = 'sig-sell';
+        const burstTag = orderCountToOpen > 1 ? ` (${orderCountToOpen} ORDERS — ${strongCandlePatternName})` : '';
+        sigText.textContent = `🔴 SELL ${currentSym}${burstTag} @ ${currentBid.toFixed(decimals)}`;
+      } else {
+        banner.className = 'sig-wait';
+        sigText.textContent = hasOpenOnThisSym ? `🔄 កំពុងកាន់ ${openCountOnThisSym} Order(s) ${currentSym}` : waitReason;
+      }
+      sigTime.textContent = nowStr;
+
+      if (autoTradeEnabled && entrySignal && !hasOpenOnThisSym && isNewCandle && spreadOk && !isOrdering && closingTickets.size === 0) {
+        lastEnteredCandleTime = curr.time;
+        lastOrderTimeMs = Date.now();
+        playSignalBeep(entrySignal);
+        await sendMultiMT5Orders(entrySignal, orderCountToOpen);
+      }
+    }
+
+    async function manageAutoCutProfitAndLoss(positions) {
+      if (!autoCutEnabled || positions.length === 0) return;
+
+      const minRaw = document.getElementById('tp-min-input').value.trim();
+      const maxRaw = document.getElementById('tp-max-input').value.trim();
+      const slRaw = document.getElementById('sl-dollar-input').value.trim();
+
+      const minTP = minRaw === "" ? NaN : parseFloat(minRaw);
+      const maxTP = maxRaw === "" ? NaN : parseFloat(maxRaw);
+      const slDollar = slRaw === "" ? NaN : parseFloat(slRaw);
+      const statusEl = document.getElementById('mt5-status');
+
+      const activeIds = new Set(positions.map(p => p.ticket));
+      for (const id of reachedMinTickets) {
+        if (!activeIds.has(id)) reachedMinTickets.delete(id);
+      }
+
+      for (const p of positions) {
+        if (closingTickets.has(p.ticket)) continue;
+
+        let shouldTakeProfit = false;
+
+        if (cutAnyProfitMode) {
+          if (p.profit >= 0.05) {
+            shouldTakeProfit = true;
+          }
+        } else {
+          if (!isNaN(minTP) && minTP > 0 && p.profit >= minTP) {
+            reachedMinTickets.add(p.ticket);
+          }
+          if (!isNaN(maxTP) && maxTP > 0 && p.profit >= maxTP) {
+            shouldTakeProfit = true;
+          } else if (reachedMinTickets.has(p.ticket) && !isNaN(minTP) && p.profit <= minTP && p.profit > 0) {
+            shouldTakeProfit = true;
+          }
+        }
+
+        if (shouldTakeProfit) {
+          closingTickets.add(p.ticket);
+          reachedMinTickets.delete(p.ticket);
+          lastOrderTimeMs = Date.now();
+          statusEl.textContent = `💰 កាត់ចំណេញ +$${p.profit.toFixed(2)}`;
+          statusEl.style.color = '#10b981';
+          await closeMT5Order(p.ticket);
+          setTimeout(() => closingTickets.delete(p.ticket), 1200);
+        } else if (!isNaN(slDollar) && slDollar > 0 && p.profit <= -Math.abs(slDollar)) {
+          closingTickets.add(p.ticket);
+          reachedMinTickets.delete(p.ticket);
+          blockedLossDirection = p.type;
+          lastOrderTimeMs = Date.now();
+          statusEl.textContent = `🛑 កាត់ខាត -$${Math.abs(p.profit).toFixed(2)}`;
+          statusEl.style.color = '#f87171';
+          await closeMT5Order(p.ticket);
+          setTimeout(() => closingTickets.delete(p.ticket), 1200);
+        }
+      }
+    }
+
+    function drawOrderLines(positions, resolvedSym) {
+      activePriceLines.forEach(line => candleSeries.removePriceLine(line));
+      activePriceLines = [];
+
+      positions.forEach(p => {
+        if (p.symbol === resolvedSym) {
+          const lockMark = reachedMinTickets.has(p.ticket) ? ' 🔒' : '';
+          activePriceLines.push(candleSeries.createPriceLine({
+            price: p.entry,
+            color: p.type === 'BUY' ? '#3b82f6' : '#f87171',
+            lineWidth: 2,
+            lineStyle: 0,
+            title: `#${p.ticket} ${p.type} ${p.lot} (${p.profit >= 0 ? '+' : ''}$${p.profit.toFixed(2)})${lockMark}`
+          }));
+        }
+      });
+    }
+
+    async function syncFromMT5() {
+      const statusEl = document.getElementById('mt5-status');
+      try {
+        const [res, posRes] = await Promise.all([
+          fetch(`${API_BASE}/candles?symbol=${currentSym}&tf=${currentTf}`),
+          fetch(`${API_BASE}/positions`)
+        ]);
+
+        const data = await res.json();
+        const posData = await posRes.json();
+
+        if (data.error) {
+          statusEl.textContent = `⚠️ ${data.error}`;
+          statusEl.style.color = '#fbbf24';
+          return;
+        }
+
+        latestEquity = posData.equity || posData.balance || 0;
+        if (startingBalance === null && posData.balance > 0) {
+          startingBalance = posData.balance;
+        }
+
+        decimals = data.decimals;
+        currentBid = data.bid;
+        currentAsk = data.ask;
+        currentOpenPositions = posData.positions || [];
+
+        await manageAutoCutProfitAndLoss(currentOpenPositions);
+
+        candleSeries.applyOptions({
+          priceFormat: { type: 'price', precision: decimals, minMove: Math.pow(10, -decimals) }
+        });
+        document.getElementById('oc-sell-price').textContent = currentBid.toFixed(decimals);
+        document.getElementById('oc-buy-price').textContent = currentAsk.toFixed(decimals);
+        document.getElementById('oc-spread').textContent = `Sp:${data.spread}`;
+
+        candleSeries.setData(data.candles);
+        await updateSignals(data.candles, data.symbol, data.spread);
+
+        document.getElementById('bal-val').textContent = '$' + posData.balance.toFixed(2);
+        document.getElementById('eq-val').textContent = '$' + posData.equity.toFixed(2);
+
+        const pnlEl = document.getElementById('pnl-val');
+        pnlEl.textContent = (posData.profit >= 0 ? '+$' : '-$') + Math.abs(posData.profit).toFixed(2);
+        pnlEl.className = posData.profit >= 0 ? 'profit-pos' : 'profit-neg';
+
+        if (startingBalance !== null) {
+          const sessionDiff = posData.equity - startingBalance;
+          const sessEl = document.getElementById('session-pnl');
+          sessEl.textContent = (sessionDiff >= 0 ? '+$' : '-$') + Math.abs(sessionDiff).toFixed(2);
+          sessEl.className = sessionDiff >= 0 ? 'profit-pos' : 'profit-neg';
+
+          const dailyGoal = parseFloat(document.getElementById('daily-goal-input').value) || 0;
+          if (autoTradeEnabled && dailyGoal > 0 && sessionDiff >= dailyGoal) {
+            await closeAllOrders();
+            setAutoBotState(false, `🏆 គ្រប់គោលដៅ +$${dailyGoal}`);
+          }
+        }
+
+        if (!statusEl.textContent.includes('Algo Trading') && !statusEl.textContent.includes('គោលដៅ') && !statusEl.textContent.includes('រាប់សាថ្មី') && !statusEl.textContent.includes('កាត់')) {
+          statusEl.textContent = `🟢 ${data.symbol}`;
+          statusEl.style.color = '#10b981';
+        }
+
+        const positiveProfit = currentOpenPositions
+          .filter(p => p.profit > 0)
+          .reduce((sum, p) => sum + p.profit, 0);
+
+        document.getElementById('cut-profit-btn').textContent = `✂️ យកចំណេញ (+$${positiveProfit.toFixed(2)})`;
+
+        drawOrderLines(currentOpenPositions, data.symbol);
+
+        const tbody = document.getElementById('positions-body');
+        tbody.innerHTML = '';
+        currentOpenPositions.forEach(p => {
+          const lockIcon = reachedMinTickets.has(p.ticket) ? '🔒' : '';
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>#${p.ticket} ${lockIcon}</td>
+            <td><strong>${p.symbol}</strong></td>
+            <td style="color:${p.type === 'BUY' ? '#60a5fa' : '#f87171'}; font-weight:800;">${p.type}</td>
+            <td>${p.lot.toFixed(2)}</td>
+            <td>${p.entry.toFixed(decimals)}</td>
+            <td>${p.current.toFixed(decimals)}</td>
+            <td class="${p.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${p.profit >= 0 ? '+' : ''}${p.profit.toFixed(2)}</td>
+            <td><button class="close-btn" onclick="closeMT5Order(${p.ticket})">X</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        statusEl.textContent = '🔴 ដាច់ការភ្ជាប់';
+        statusEl.style.color = '#f87171';
+      }
+    }
+
+    async function sendMultiMT5Orders(type, count) {
+      if (isOrdering) return;
+      isOrdering = true;
+      const lot = parseFloat(document.getElementById('lot-input').value) || 0.01;
+      const entry = type === 'BUY' ? currentAsk : currentBid;
+      const slDist = entry * 0.005;
+      const tpDist = entry * 0.005;
+      const sl = Number((type === 'BUY' ? entry - slDist : entry + slDist).toFixed(decimals));
+      const tp = Number((type === 'BUY' ? entry + tpDist : entry - tpDist).toFixed(decimals));
+
+      try {
+        const requests = [];
+        for (let i = 0; i < count; i++) {
+          requests.push(
+            fetch(`${API_BASE}/order`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ symbol: currentSym, type, lot, sl, tp })
+            }).then(r => r.json())
+          );
+        }
+        const results = await Promise.all(requests);
+        const okCount = results.filter(r => r && r.ok).length;
+        const firstErr = results.find(r => r && !r.ok);
+
+        const statusEl = document.getElementById('mt5-status');
+        if (okCount === 0 && firstErr) {
+          statusEl.textContent = firstErr.msg && firstErr.msg.includes('10027') ? '⚠️ បើក Algo Trading (Ctrl+E)!' : '❌ ' + firstErr.msg;
+          statusEl.style.color = '#f87171';
+          return;
+        }
+        statusEl.textContent = `🟢 ${type} x${okCount} OK`;
+        statusEl.style.color = '#10b981';
+      } finally {
+        isOrdering = false;
+      }
+    }
+
+    async function sendMT5Order(type) {
+      await sendMultiMT5Orders(type, 1);
+    }
+
+    async function closeMT5Order(ticket) {
+      await fetch(`${API_BASE}/close`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket })
+      });
+    }
+
+    async function cutAllProfit() {
+      if (isCutting) return;
+      isCutting = true;
+      try {
+        await fetch(`${API_BASE}/cut_profit`, { method: 'POST' });
+      } finally {
+        setTimeout(() => { isCutting = false; }, 400);
+      }
+    }
+
+    async function closeAllOrders() {
+      const rows = document.querySelectorAll('#positions-body tr');
+      for (const row of rows) {
+        const ticket = parseInt(row.cells[0].textContent.replace('#', ''));
+        if (ticket) await closeMT5Order(ticket);
+      }
+    }
+
+    document.querySelectorAll('.tb-btn[data-tf]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tb-btn[data-tf]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTf = btn.dataset.tf;
+        lastEnteredCandleTime = 0;
+        syncFromMT5();
+      };
+    });
+
+    document.getElementById('btn-zoom-in').onclick = () => {
+      barSpacing = Math.min(40, barSpacing + 4);
+      chart.timeScale().applyOptions({ barSpacing });
+    };
+    document.getElementById('btn-zoom-out').onclick = () => {
+      barSpacing = Math.max(4, barSpacing - 4);
+      chart.timeScale().applyOptions({ barSpacing });
+    };
+
+    document.getElementById('btn-sound').onclick = (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.classList.toggle('active', soundEnabled);
+      e.target.textContent = soundEnabled ? '🔊' : '🔇';
+    };
+    document.getElementById('btn-autotrade').onclick = () => {
+      setAutoBotState(!autoTradeEnabled);
+    };
+
+    setInterval(() => {
+      const el = document.getElementById('clock-now');
+      if (el) el.textContent = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    }, 1000);
+
+    window.addEventListener('resize', () => chart.resize(container.clientWidth, container.clientHeight));
+
+    buildMarketList();
+    syncFromMT5();
+    setInterval(syncFromMT5, 300);
+  </script>
+</body>
+</html>
